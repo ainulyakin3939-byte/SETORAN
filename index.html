@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#003399">
+    <title>Setoran Tunai</title>
+    
+    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22Setoran%20Tunai%22,%22short_name%22:%22Setoran%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22#ffffff%22,%22theme_color%22:%22#003399%22}">
+
+    <style>
+        body { font-family: sans-serif; background-color: #f0f2f5; padding: 10px; margin: 0; }
+        .container { background: white; border: 2px solid #003399; max-width: 500px; margin: auto; padding: 15px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #003399; margin-top: 0; border-bottom: 2px solid #003399; padding-bottom: 10px; }
+        
+        .header-info { margin-bottom: 15px; display: grid; grid-template-columns: 100px 1fr; gap: 10px; }
+        .header-info label { font-weight: bold; align-self: center; }
+        .header-info input { border: none; border-bottom: 1px dashed #333; padding: 5px; outline: none; width: 100%; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background: #003399; color: white; padding: 8px; font-size: 13px; }
+        td { padding: 8px; border-bottom: 1px solid #eee; }
+        
+        .cat-title { background: #eef2ff; font-weight: bold; color: #003399; font-size: 14px; text-align: center; }
+        input[type="number"] { width: 70px; padding: 8px; border: 1px solid #ccc; border-radius: 5px; text-align: center; font-size: 16px; }
+        
+        .res-val { text-align: right; font-weight: bold; color: #333; }
+        .total-box { background: #ffff00; margin-top: 15px; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; border: 2px solid #ccbc00; }
+        .total-label { font-weight: bold; color: #000; font-size: 18px; }
+        .total-amount { font-size: 20px; font-weight: 800; color: #000; }
+        
+        .btn-group { margin-top: 20px; display: flex; gap: 10px; }
+        button { flex: 1; padding: 12px; border: none; border-radius: 8px; cursor: pointer; color: white; font-weight: bold; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .btn-reset { background: #dc3545; }
+        .btn-print { background: #28a745; }
+
+        @media print { .btn-group { display: none; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>RINCIAN SETORAN</h2>
+
+    <div class="header-info">
+        <label>Tanggal</label>
+        <input type="date" id="tgl">
+        <label>Penyetor</label>
+        <input type="text" placeholder="Masukkan nama...">
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Nominal</th>
+                <th>Jumlah</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody id="main-table">
+            <tr class="cat-title"><td colspan="3">Nominal Kertas</td></tr>
+            </tbody>
+    </table>
+
+    <div class="total-box">
+        <div class="total-label">TOTAL TUNAI</div>
+        <div class="total-amount" id="grand-total">Rp 0</div>
+    </div>
+
+    <div class="btn-group">
+        <button class="btn-reset" onclick="resetForm()">Reset Data</button>
+        <button class="btn-print" onclick="window.print()">Simpan PDF</button>
+    </div>
+</div>
+
+<script>
+    const nominals = [100000, 75000, 50000, 20000, 10000, 5000, 2000, 1000];
+    const coins = [1000, 500, 200, 100];
+    const tableBody = document.getElementById('main-table');
+
+    function formatRupiah(num) {
+        return "Rp " + num.toLocaleString('id-ID');
+    }
+
+    function createRows(list) {
+        list.forEach(val => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${val.toLocaleString('id-ID')}</td>
+                <td><input type="number" class="qty" data-price="${val}" placeholder="0" oninput="calculate()"></td>
+                <td class="res-val" data-subtotal="0">0</td>
+            `;
+            tableBody.appendChild(tr);
+        });
+    }
+
+    // Inisialisasi Tabel
+    createRows(nominals);
+    const logTitle = document.createElement('tr');
+    logTitle.className = 'cat-title';
+    logTitle.innerHTML = '<td colspan="3">Nominal Logam</td>';
+    tableBody.appendChild(logTitle);
+    createRows(coins);
+
+    function calculate() {
+        let total = 0;
+        const rows = document.querySelectorAll('.qty');
+        rows.forEach(input => {
+            const price = parseInt(input.dataset.price);
+            const qty = parseInt(input.value) || 0;
+            const sub = price * qty;
+            total += sub;
+            input.parentElement.nextElementSibling.innerText = sub.toLocaleString('id-ID');
+        });
+        document.getElementById('grand-total').innerText = formatRupiah(total);
+    }
+
+    function resetForm() {
+        if(confirm("Hapus semua data?")) {
+            document.querySelectorAll('input').forEach(i => i.value = '');
+            calculate();
+        }
+    }
+
+    // Service Worker Dummy untuk syarat PWA
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('data:text/javascript,console.log("SW Registered")');
+    }
+</script>
+
+</body>
+</html>
